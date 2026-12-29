@@ -44,6 +44,7 @@ description: >-
 |---|---|
 | 第一次接触本库 | 本文 §1 §2 §2.5 |
 | 要写 SQL 但不知道查哪张表 | 本文 §2 → `search_schema` |
+| **不知道某个字段是什么意思** | **[`reference/field-meanings.md`](reference/field-meanings.md)** ← 990 条字段含义 |
 | **不知道两张表怎么 JOIN** | **[`reference/relationships.md`](reference/relationships.md)** ← 最重要 |
 | 不确定「销售额」用哪个算法 | 本文 §3 → [`reference/metrics.md`](reference/metrics.md) |
 | 想知道状态码/枚举值含义 | [`reference/codes.md`](reference/codes.md) |
@@ -57,6 +58,9 @@ description: >-
 > （`POSSellOut` 91 列 **0 条注释**），且只有 1 个物理外键。
 > 所以「字段含义」与「表的关联方式」在数据库里查不到，只能靠实测逆向积累。
 > 这部分知识 MCP 工具**无法提供**，必须读文档。
+>
+> **典型用法**：`describe_table` 拿结构 → 查 `field-meanings.md` 理解含义
+> → 查 `relationships.md` 确定 JOIN → `inspect_sql` 校验 → 执行。
 
 ---
 

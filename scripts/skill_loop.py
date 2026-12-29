@@ -247,6 +247,7 @@ GROUP BY o.Name ORDER BY amt DESC"""
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     required_docs = {
+        "field-meanings.md": ["MaterielGuid", "WarehouseGuid", "990", "商品编码"],
         "relationships.md": ["1.0", "MaterielGuid", "SUBPHK", "目标键唯一"],
         "metrics.md": ["毛销售额", "实收销售额", "260,643,414.24"],
         "codes.md": ["1438", "681", "主键"],
