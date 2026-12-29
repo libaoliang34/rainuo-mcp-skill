@@ -228,7 +228,7 @@ GROUP BY o.Name ORDER BY amt DESC"""
     # ══════════════════════════════════════════════════════════════
     # 场景 5：Skill 第 8 节 —— 工具编排
     # ══════════════════════════════════════════════════════════════
-    scenario("场景 5：工具编排 —— batch_metadata 一次拿多表结构")
+    scenario("场景 5：工具编排 -- batch_metadata 一次拿多表结构")
 
     d = call("batch_metadata", {"requests": [
         {"operation": "describe_table", "name": "POSSellOut", "mode": "shape"},
@@ -237,6 +237,49 @@ GROUP BY o.Name ORDER BY amt DESC"""
     ]})
     ok = d is not None and ("results" in (d or {}) or "items" in (d or {}))
     check("batch_metadata 批量返回 3 张表结构", ok, f"keys={list(d.keys())[:5] if d else None}")
+
+    # ══════════════════════════════════════════════════════════════
+    # 场景 6：reference 文档完整性（Skill 的语义层）
+    # ══════════════════════════════════════════════════════════════
+    scenario("场景 6：reference 文档 -- MCP 拿不到的语义层是否齐全")
+
+    import os
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    required_docs = {
+        "relationships.md": ["1.0", "MaterielGuid", "SUBPHK", "目标键唯一"],
+        "metrics.md": ["毛销售额", "实收销售额", "260,643,414.24"],
+        "codes.md": ["1438", "681", "主键"],
+        "views.md": ["83", "VW_RM_SUBPHKBF"],
+        "entities.md": ["Organization", "ORGANIZATIONMATERIELINFO"],
+        "fields.md": ["BranchGuid", "SUBBH"],
+        "overview.md": ["SQL Server 2016", "Chinese_PRC_CI_AS"],
+        "sql-generation.md": ["T-SQL", "CONVERT"],
+    }
+
+    for fname, keywords in required_docs.items():
+        path = os.path.join(here, "reference", fname)
+        if not os.path.exists(path):
+            check(f"reference/{fname} 存在", False, "文件缺失")
+            continue
+        content = open(path, encoding="utf-8").read()
+        missing = [k for k in keywords if k not in content]
+        check(f"reference/{fname} 含关键内容", not missing,
+              f"缺少 {missing}")
+
+    # SKILL.md 必须索引到所有 reference 文档
+    skill_md = open(os.path.join(here, "SKILL.md"), encoding="utf-8").read()
+    unindexed = [f for f in required_docs if f"reference/{f}" not in skill_md]
+    check("SKILL.md 索引了全部 reference 文档", not unindexed,
+          f"未索引 {unindexed}")
+
+    # 关联关系铁律必须写明
+    check("SKILL.md 写明关联三条铁律",
+          "只允许用" in skill_md and "目标键唯一" in skill_md,
+          "缺少关联铁律")
+    check("SKILL.md 说明视图限制（读不到源码）",
+          "VIEW DEFINITION" in skill_md or "读不到视图源码" in skill_md,
+          "缺少视图限制说明")
 
     # ---- 汇总 ----
     print("\n" + "=" * 74)

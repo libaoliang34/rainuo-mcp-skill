@@ -25,18 +25,64 @@
 凡是「必须强制」的（如禁止 `SUM(主表.Amount)`），都已在 MCP 的
 `inspect_sql` 里做成了机器校验。Skill 负责解释「为什么」，MCP 负责「不允许」。
 
-## 与旧版 `rainuo-db-skill` 的区别
+## 与旧版 `rainuo-db-skill` 的关系
 
-| | 旧版（`Rainuo/rainuo-db-skill/`） | 本版 |
+旧版是**纯静态知识库**（37 文件 / 229 KB），新版是**分层结构**：
+SKILL.md 讲流程 + reference/ 存语义。
+
+| 旧版内容 | 新版的处置 | 理由 |
 |---|---|---|
-| 定位 | 静态知识库（37 文件 / 229 KB） | 编排指南（1 文件 / ~20 KB） |
-| 表结构 | 内置 20 张表的完整字段清单 | **不内置**，用 MCP 的 `describe_table` 实时取 |
-| 字段含义 | 850 条字段名字典 | **不内置**，用 `search_schema` + `sample_data` |
-| 适用场景 | AI 能主动读多文件的 Agent（Claude Code） | 单文件 `AGENTS.md` 场景 / MCP 客户端 |
+| `tables/*.md`（20 个表的字段清单） | ❌ **丢弃** | `describe_table` 实时拿，且永远最新 |
+| `reference/tables.md`（表索引） | ❌ **丢弃** | 同上 |
+| `sql/sql-safety.md` | ❌ **丢弃** | MCP 的 `ReadonlySqlGuard` 已在服务端强制 |
+| `reference/pitfalls.md` | ❌ **合并** | 已并入 `SKILL.md` 第 4 节 |
+| `examples/*.md` | ❌ **合并** | 已并入 `SKILL.md` 第 6 节 SQL 模板 |
+| `reference/relationships.md` | ✅ **搬迁** | 无物理外键，MCP 拿不到 |
+| `reference/metrics.md` | ✅ **搬迁** | 三口径定义，数据库无注释 |
+| `reference/codes.md` | ✅ **搬迁** | 主键/唯一键规则与编码含义 |
+| `reference/entities.md` | ✅ **搬迁** | 实体主表与已知状态 |
+| `reference/fields.md` | ✅ **搬迁** | 同一含义的跨表字段名对照 |
+| `reference/overview.md` | ✅ **搬迁** | 库形态与历史 |
+| `sql/sql-generation.md` | ✅ **搬迁** | T-SQL 写法规范 |
+| （旧版没有） | ➕ **新增** `reference/views.md` | 83 个视图 + 39 个函数的可用性说明 |
 
-**为什么瘦身**：MCP 的 `describe_table` / `search_schema` / `sample_data` 已经能
-实时拿到 schema 和真实数据，Skill 再存一份就会**不一致**（库里加字段，Skill 不知道）。
-旧版保留作为深度参考资料，本版是运行时用的精简版。
+### 为什么这样切分
+
+判断标准是 **「MCP 能不能实时拿到」**：
+
+```
+MCP 能拿 → 不写进 Skill（避免不一致）
+  describe_table    → 字段名/类型/可空/主键/索引/默认值
+  batch_metadata    → 批量拿多表结构
+  find_column       → 反查字段在哪张表
+  sample_data       → 字段实际存什么值
+
+MCP 拿不到 → 必须写进 Skill
+  表之间怎么 JOIN   → 本库只有 1 个物理外键，全靠约定
+  字段业务含义      → 全库几乎无 MS_Description（POSSellOut 91 列 0 注释）
+  统计口径          → 「销售额」有三种算法，差 9000 万
+  视图用途          → 无 VIEW DEFINITION，读不到视图源码
+  状态码含义        → 无字典表
+```
+
+## 目录结构
+
+```
+rainuo-mcp-skill/
+├── SKILL.md                  ← 主入口：心智模型/三口径/九陷阱/七步流程/汇报规范
+├── README.md                 ← 本文件
+├── reference/                ← 语义层：MCP 拿不到的知识
+│   ├── relationships.md      ★ 表关联字典（最重要，无物理外键）
+│   ├── metrics.md            ★ 统计口径（三口径差 9000 万）
+│   ├── codes.md              主键规则与编码含义
+│   ├── views.md              83 视图 + 39 函数的可用性
+│   ├── entities.md           业务实体主表
+│   ├── fields.md             跨表字段名对照
+│   ├── overview.md           库形态与历史
+│   └── sql-generation.md     T-SQL 写法规范
+└── scripts/
+    └── skill_loop.py         29 项闭环验证
+```
 
 ## 安装
 

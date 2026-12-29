@@ -36,6 +36,30 @@ description: >-
 
 ---
 
+## 文档索引：什么时候读哪份
+
+本 Skill 分两层：**SKILL.md（本文，先读）** + **reference/（按需深读）**。
+
+| 你的处境 | 读这份 |
+|---|---|
+| 第一次接触本库 | 本文 §1 §2 §2.5 |
+| 要写 SQL 但不知道查哪张表 | 本文 §2 → `search_schema` |
+| **不知道两张表怎么 JOIN** | **[`reference/relationships.md`](reference/relationships.md)** ← 最重要 |
+| 不确定「销售额」用哪个算法 | 本文 §3 → [`reference/metrics.md`](reference/metrics.md) |
+| 想知道状态码/枚举值含义 | [`reference/codes.md`](reference/codes.md) |
+| 想用视图但不知道它是干什么的 | [`reference/views.md`](reference/views.md) |
+| 不确定某字段在各表的叫法 | [`reference/fields.md`](reference/fields.md) |
+| 想确认业务实体（客户/商品/仓库） | [`reference/entities.md`](reference/entities.md) |
+| 要写复杂的 T-SQL | [`reference/sql-generation.md`](reference/sql-generation.md) |
+| 想了解库的整体形态 | [`reference/overview.md`](reference/overview.md) |
+
+> **为什么需要 reference/**：这个库建库时几乎没写字段注释
+> （`POSSellOut` 91 列 **0 条注释**），且只有 1 个物理外键。
+> 所以「字段含义」与「表的关联方式」在数据库里查不到，只能靠实测逆向积累。
+> 这部分知识 MCP 工具**无法提供**，必须读文档。
+
+---
+
 ## 1. 这个库的三条硬事实
 
 在写任何 SQL 之前必须知道：
@@ -70,6 +94,43 @@ MCP 的 `search_schema` 内置 26 条业务概念，返回带 `source` 标注的
 | 营业员 | `Operators.Guid` ↔ `POSSellOut.OperatorGuid` | 99.6% 匹配 |
 | 线上订单 | `ONLINE_ORDERDETAIL.MAINGUID` ↔ `ONLINE_ORDER.GUID` | 100.0000% |
 | 极速达/京东 | `JS_ORDERDETAIL.MAINGUID` ↔ `JS_ORDER.GUID` | 99.9998% |
+
+---
+
+## 2.5 表关系、主外键、视图 —— 先读参考文档
+
+**本库只有 1 个物理外键（自引用）**，所有业务 JOIN 都靠约定。
+所以「怎么关联」必须查文档，不能靠猜，也不能靠 `describe_table`（它只报结构不报语义）。
+
+| 想知道什么 | 读哪份文档 | MCP 能替代吗 |
+|---|---|---|
+| **表和表怎么 JOIN** | [`reference/relationships.md`](reference/relationships.md) | ❌ 不能（无物理外键） |
+| 主键/唯一键规则、编码取值 | [`reference/codes.md`](reference/codes.md) | ⚠️ 部分（结构能查，取值含义不能） |
+| 视图是什么、有没有数据 | [`reference/views.md`](reference/views.md) | ❌ 不能（读不到视图源码） |
+| 各实体的主表与编码字段 | [`reference/entities.md`](reference/entities.md) | ⚠️ 部分 |
+| 同一含义在不同表的字段名 | [`reference/fields.md`](reference/fields.md) | ❌ 不能 |
+| 统计口径的明确定义 | [`reference/metrics.md`](reference/metrics.md) | ❌ 不能 |
+| 库整体形态与历史 | [`reference/overview.md`](reference/overview.md) | ⚠️ 部分 |
+| T-SQL 写法规范 | [`reference/sql-generation.md`](reference/sql-generation.md) | ❌ 不能 |
+
+### 关联关系三条铁律
+
+1. **只允许用 `relationships.md` 里列出的关联**。要新的关联，先跑匹配率校验。
+2. **注意「目标键唯一」列**：唯一 → JOIN 不放大；不唯一 → 必须先确认会不会重复计数。
+3. **主从表 JOIN 后金额只能在一层聚合**，否则重复计算。
+
+> 例：`POSSellOutDetail.MaterielGuid → ORGANIZATIONMATERIELINFO.MATERIELCODE`
+> 目标键是复合键 `MATERIELCODE + BRANCHGUID`，**单列不唯一**。
+> 所以同一商品在不同门店有多行，直接 JOIN 会让金额翻倍——要么加 `BRANCHGUID` 条件，要么先聚合。
+
+### 视图使用的现实情况
+
+- 本库有 **83 个视图**、39 个内联表值函数、**0 个存储过程**
+- 账号无 `VIEW DEFINITION`，**读不到视图源码**，只能靠列名 + 抽样推断
+- 视图行数元数据不可靠，要 `SELECT COUNT_BIG(*)` 实测
+- 图表见 [`reference/views.md`](reference/views.md)
+
+**结论**：需要精确口径时**直接查表**；视图只适合「先看看有没有现成汇总」。
 
 ---
 
