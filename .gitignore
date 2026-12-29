@@ -1,0 +1,21 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---- 测试产物 ----
+_out.txt
+_o.txt
+_e.txt
+_t.py
+
+# ---- 编辑器 ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# ---- 本地配置 ----
+.env
+*.local
