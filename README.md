@@ -27,16 +27,18 @@
 
 ## 与旧版 `rainuo-db-skill` 的关系
 
-旧版是**纯静态知识库**（37 文件 / 229 KB），新版是**分层结构**：
-SKILL.md 讲流程 + reference/ 存语义。
+旧版是**纯静态知识库**（37 文件 / 241 KB），已**整体删除**——
+避免两套文档并存、AI 读到过期内容。新版是**分层结构**：
+`SKILL.md` 讲流程 + `reference/` 存语义，只保留 MCP 拿不到的知识。
 
 | 旧版内容 | 新版的处置 | 理由 |
 |---|---|---|
-| `tables/*.md`（20 个表的字段清单） | ❌ **丢弃** | `describe_table` 实时拿，且永远最新 |
-| `reference/tables.md`（表索引） | ❌ **丢弃** | 同上 |
+| `tables/*.md` 的**字段清单**（名字/类型/可空） | ❌ **丢弃** | `describe_table` 实时拿，且永远最新 |
+| `tables/*.md` 的**字段中文含义**（990 条） | ✅ **提取** → `reference/field-meanings.md` | **MCP 拿不到**：全库几乎无 `MS_Description` |
+| `reference/tables.md`（表索引） | ❌ **丢弃** | `search_schema` / `batch_metadata` 可替代 |
 | `sql/sql-safety.md` | ❌ **丢弃** | MCP 的 `ReadonlySqlGuard` 已在服务端强制 |
-| `reference/pitfalls.md` | ❌ **合并** | 已并入 `SKILL.md` 第 4 节 |
-| `examples/*.md` | ❌ **合并** | 已并入 `SKILL.md` 第 6 节 SQL 模板 |
+| `reference/pitfalls.md` | ➕ **合并** | 已并入 `SKILL.md` 第 4 节 |
+| `examples/*.md` | ➕ **合并** | 已并入 `SKILL.md` 第 6 节 SQL 模板 |
 | `reference/relationships.md` | ✅ **搬迁** | 无物理外键，MCP 拿不到 |
 | `reference/metrics.md` | ✅ **搬迁** | 三口径定义，数据库无注释 |
 | `reference/codes.md` | ✅ **搬迁** | 主键/唯一键规则与编码含义 |
@@ -45,6 +47,11 @@ SKILL.md 讲流程 + reference/ 存语义。
 | `reference/overview.md` | ✅ **搬迁** | 库形态与历史 |
 | `sql/sql-generation.md` | ✅ **搬迁** | T-SQL 写法规范 |
 | （旧版没有） | ➕ **新增** `reference/views.md` | 83 个视图 + 39 个函数的可用性说明 |
+| （旧版没有） | ➕ **新增** `scripts/skill_loop.py` | 30 项闭环自检，改文档后可立即验证 |
+
+> 同时清理了生成旧版的脚本：`_tools/`（83 文件）、`_fielddict.py`、
+> `_generate_report.py`、4 个 catalog CSV。
+> 保留 `_raw/`（原始元数据 11 CSV）与 `_data/VERIFIED_FACTS.md`（实测证据链）。
 
 ### 为什么这样切分
 
@@ -60,6 +67,7 @@ MCP 能拿 → 不写进 Skill（避免不一致）
 MCP 拿不到 → 必须写进 Skill
   表之间怎么 JOIN   → 本库只有 1 个物理外键，全靠约定
   字段业务含义      → 全库几乎无 MS_Description（POSSellOut 91 列 0 注释）
+                     → reference/field-meanings.md（990 条，逆向得出）
   统计口径          → 「销售额」有三种算法，差 9000 万
   视图用途          → 无 VIEW DEFINITION，读不到视图源码
   状态码含义        → 无字典表
@@ -72,6 +80,7 @@ rainuo-mcp-skill/
 ├── SKILL.md                  ← 主入口：心智模型/三口径/九陷阱/七步流程/汇报规范
 ├── README.md                 ← 本文件
 ├── reference/                ← 语义层：MCP 拿不到的知识
+│   ├── field-meanings.md     ★ 990 条字段中文含义（含陷阱标注与实测数据）
 │   ├── relationships.md      ★ 表关联字典（最重要，无物理外键）
 │   ├── metrics.md            ★ 统计口径（三口径差 9000 万）
 │   ├── codes.md              主键规则与编码含义
